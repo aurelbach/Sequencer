@@ -1,0 +1,21 @@
+# STM32CubeIDE / Eclipse files
+*.launch
+*.swp
+*.tmp
+*.bak
+*.user
+.settings/
+*.mxproject 
+
+# Build folders
+Debug/
+Release/
+
+# Binary files
+*.elf
+*.hex
+*.bin
+*.o
+
+# macOS hidden files
+.DS_Store
