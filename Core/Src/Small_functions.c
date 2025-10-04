@@ -1,4 +1,4 @@
-#include "Small_Functions.h"
+#include <small_functions.h>
 
 // Fonction qui lit l'état de 3 capteurs Hall
 void ReadHallSensors(uint8_t* H1, uint8_t* H2, uint8_t* H3)

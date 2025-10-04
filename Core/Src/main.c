@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "small_functions.h"
 
 /* USER CODE END Includes */
 
@@ -44,10 +45,23 @@ TIM_HandleTypeDef htim2;
 
 /* USER CODE BEGIN PV */
 
+/* Affectation des pins*/
+/* H1 = PD15
+ * H2 = PD14
+ * H3 = PD13 */
+
+/* HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); /*PA1 = PA1
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2
+ *
+ * Q1L = PD0
+ * Q2L = PD1
+ * Q3L = PD2
+ * */
+
 uint8_t H1, H2, H3;  // déclaration locale des variables pour les capteurs Hall
 
 /* USER CODE END PV */
-
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
@@ -106,10 +120,21 @@ HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2*/
   {
     /* USER CODE END WHILE */
 
-	  /*On met à 1 les pins correspondant au capteur HALL pour le test*/
-
     /* USER CODE BEGIN 3 */
   }
+	for (int i = 0; i < 2400; i++) {
+			__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, i); /*Cette fonction change la valeur du duty cycle de notre PWM par la valeur i.
+			 	 	 	 	 	 	 	 	 	 	 	 	 Test Avec une boucle for ici pour voir si le duty cycle est bien modifié
+			 	 	 	 	 	 	 	 	 	 	 	 	 On augmente ici la valeur du duty cycle pour que ça aille de + en + vite*/
+			HAL_Delay(5);
+		}
+
+		for (int i = 255; i > 0; i--) {
+			__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, i); /* Même chose mais cette fois on diminue.
+			 	 	 	 	 	 	 	 	 	 	 	 	 	Juste pour tester la fct pour être sur qu'elle fonctionne*/
+			HAL_Delay(5);
+
+		}
   /* USER CODE END 3 */
 }
 
@@ -172,7 +197,7 @@ static void MX_TIM2_Init(void)
   htim2.Instance = TIM2;
   htim2.Init.Prescaler = 0;
   htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim2.Init.Period = 2500;
+  htim2.Init.Period = 2400;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
   if (HAL_TIM_PWM_Init(&htim2) != HAL_OK)
@@ -186,19 +211,17 @@ static void MX_TIM2_Init(void)
     Error_Handler();
   }
   sConfigOC.OCMode = TIM_OCMODE_PWM1;
-  sConfigOC.Pulse = 833;
+  sConfigOC.Pulse = 0;
   sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
   sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
   if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
   {
     Error_Handler();
   }
-  sConfigOC.Pulse = 1666;
   if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
   {
     Error_Handler();
   }
-  sConfigOC.Pulse = 2500;
   if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
   {
     Error_Handler();
@@ -309,18 +332,6 @@ static void MX_GPIO_Init(void)
 
 /*Fonction d'interruption des capteurs Hall)*/
 
-/* H1 = PD15
- * H2 = PD14
- * H3 = PD13 */
-
-/*HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H
-HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); /*PA1 = PA1
-HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2
- *
- * Q1L = PD0
- * Q2L = PD1
- * Q3L = PD2
- * */
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
