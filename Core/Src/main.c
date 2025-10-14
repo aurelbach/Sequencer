@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "small_functions.h"
+#include "motor.h"
+#include <stdbool.h>
 
 /* USER CODE END Includes */
 
@@ -50,9 +52,9 @@ TIM_HandleTypeDef htim2;
  * H2 = PD14
  * H3 = PD13 */
 
-/* HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H
-HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); /*PA1 = PA1
-HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2
+/* HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); PA15 = Q1H
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); PA1 = Q2H
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); PA2 = Q3H
  *
  * Q1L = PD0
  * Q2L = PD1
@@ -60,6 +62,8 @@ HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2
  * */
 
 uint8_t H1, H2, H3;  // déclaration locale des variables pour les capteurs Hall
+uint16_t dutyCycle = 1200; //Duty cycle de 50% par défaut
+uint8_t moteurDir = 1; //moteruDir = 1 --> Moteur va en avant
 
 /* USER CODE END PV */
 
@@ -121,20 +125,39 @@ HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = PA2*/
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+	 // moteurDir = 0;
+
+
+	  // Teste de toutes les séquences du moteur
+
+	  //BSRR : Bit Set/Reset Register — permet de mettre à 1 ou 0 des pins en un seul accès, très rapide et atomique.
+
+ 	  GPIOB->BSRR = GPIO_PIN_15 | (GPIO_PIN_14 << 16) | (GPIO_PIN_13 << 16); // Met d'un coup PB15 a 1, PB13 et PB14 à O
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
+	  GPIOB->BSRR = GPIO_PIN_14 | (GPIO_PIN_15 << 16) | (GPIO_PIN_13 << 16);
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
+	  GPIOB->BSRR = GPIO_PIN_14 | GPIO_PIN_15 | (GPIO_PIN_13 << 16);
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
+	  GPIOB->BSRR = GPIO_PIN_13 | (GPIO_PIN_15 << 16) | (GPIO_PIN_14 << 16);
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
+	  GPIOB->BSRR = GPIO_PIN_13 | GPIO_PIN_15 | (GPIO_PIN_14 << 16);
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
+	  GPIOB->BSRR = GPIO_PIN_14 | GPIO_PIN_13 | (GPIO_PIN_15 << 16);
+	  ReadHallSensors(&H1, &H2, &H3);
+	  HAL_Delay(5000);
+
   }
-	for (int i = 0; i < 2400; i++) {
-			__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, i); /*Cette fonction change la valeur du duty cycle de notre PWM par la valeur i.
-			 	 	 	 	 	 	 	 	 	 	 	 	 Test Avec une boucle for ici pour voir si le duty cycle est bien modifié
-			 	 	 	 	 	 	 	 	 	 	 	 	 On augmente ici la valeur du duty cycle pour que ça aille de + en + vite*/
-			HAL_Delay(5);
-		}
-
-		for (int i = 255; i > 0; i--) {
-			__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, i); /* Même chose mais cette fois on diminue.
-			 	 	 	 	 	 	 	 	 	 	 	 	 	Juste pour tester la fct pour être sur qu'elle fonctionne*/
-			HAL_Delay(5);
-
-		}
   /* USER CODE END 3 */
 }
 
@@ -241,20 +264,23 @@ static void MX_TIM2_Init(void)
 static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
-/* USER CODE BEGIN MX_GPIO_Init_1 */
-/* USER CODE END MX_GPIO_Init_1 */
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
+  /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOE, CS_I2C_SPI_Pin|LD4_Pin|LD3_Pin|LD5_Pin
                           |LD7_Pin|LD9_Pin|LD10_Pin|LD8_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, Debug___H3_Pin|Debug___H2_Pin|Debug___H1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, Q1L_Pin|Q2L_Pin|Q3L_Pin, GPIO_PIN_RESET);
@@ -290,6 +316,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Alternate = GPIO_AF5_SPI1;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+  /*Configure GPIO pins : Debug___H3_Pin Debug___H2_Pin Debug___H1_Pin */
+  GPIO_InitStruct.Pin = Debug___H3_Pin|Debug___H2_Pin|Debug___H1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
   /*Configure GPIO pins : H3_Pin H2_Pin H1_Pin */
   GPIO_InitStruct.Pin = H3_Pin|H2_Pin|H1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
@@ -323,93 +356,35 @@ static void MX_GPIO_Init(void)
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
-/* USER CODE BEGIN MX_GPIO_Init_2 */
-/* USER CODE END MX_GPIO_Init_2 */
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
 
 
-/*Fonction d'interruption des capteurs Hall)*/
+//Fonction d'interruption des capteurs Hall)
 
+/* Affectation des pins*/
+
+/* H1 = PD15
+ * H2 = PD14
+ * H3 = PD13 */
+
+/* HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); PA15 = Q1H
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); PA1 = PA1
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); PA2 = PA2
+ *
+ * Q1L = PD0
+ * Q2L = PD1
+ * Q3L = PD2
+ * */
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
-{
+	{
 	ReadHallSensors(&H1, &H2, &H3); //Fonctions qui lit l'état des pins des 3 capteurs Hall et les mets dans les variables H1, H2 et H3
-
-	if  (H3 == GPIO_PIN_SET && H2 != GPIO_PIN_SET && H1 == GPIO_PIN_SET) {
-
-		HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET);
-		HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_SET);
-		HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-
-	  }
-
-	  else if (H3 != GPIO_PIN_SET && H2 != GPIO_PIN_SET && H1 == GPIO_PIN_SET) {
-
-		  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET); /* PD0 = Q1L*/
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET); /* PD1 = Q2L*/
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_SET); /* PD2 = Q3L*/
-	  }
-	  else if (H3 != GPIO_PIN_SET && H2 == GPIO_PIN_SET && H1 == GPIO_PIN_SET) {
-
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_SET);
-	 	  }
-	  else if (H3 != GPIO_PIN_SET && H2 == GPIO_PIN_SET && H1 != GPIO_PIN_SET) {
-
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_SET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-	 	  }
-	  else if (H3 == GPIO_PIN_SET && H2 == GPIO_PIN_SET && H1 != GPIO_PIN_SET) {
-
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_SET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-	 	  }
-
-	  else if (H3 == GPIO_PIN_SET && H2 != GPIO_PIN_SET && H1 != GPIO_PIN_SET){
-
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-		  HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-		  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_SET);
-		  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-	  }
-
-	/*Re-initialisation de tous les pins*/
-	HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_1); /*PA15 = Q1H*/
-	HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_2); /*PA1 = Q2H*/
-	HAL_TIM_PWM_Stop(&htim2, TIM_CHANNEL_3); /*PA2 = Q3H*/
-
-	HAL_GPIO_WritePin(GPIOD, GPIO_PIN_0, GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, GPIO_PIN_RESET);
-
+	uint8_t hallState  =(H3 ? 4 : 0) | (H2 ? 2 : 0) | (H1 ? 1 : 0);
+	Commutation(hallState, moteurDir);
 	}
 
 
@@ -431,8 +406,7 @@ void Error_Handler(void)
   }
   /* USER CODE END Error_Handler_Debug */
 }
-
-#ifdef  USE_FULL_ASSERT
+#ifdef USE_FULL_ASSERT
 /**
   * @brief  Reports the name of the source file and the source line number
   *         where the assert_param error has occurred.

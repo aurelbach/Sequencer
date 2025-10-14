@@ -101,6 +101,12 @@ void Error_Handler(void);
 #define LD10_GPIO_Port GPIOE
 #define LD8_Pin GPIO_PIN_14
 #define LD8_GPIO_Port GPIOE
+#define Debug___H3_Pin GPIO_PIN_13
+#define Debug___H3_GPIO_Port GPIOB
+#define Debug___H2_Pin GPIO_PIN_14
+#define Debug___H2_GPIO_Port GPIOB
+#define Debug___H1_Pin GPIO_PIN_15
+#define Debug___H1_GPIO_Port GPIOB
 #define H3_Pin GPIO_PIN_13
 #define H3_GPIO_Port GPIOD
 #define H3_EXTI_IRQn EXTI15_10_IRQn

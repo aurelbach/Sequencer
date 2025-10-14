@@ -6,7 +6,8 @@
 *.user
 .settings/
 *.mxproject 
-
+/.metadata/
+.cproject
 # Build folders
 Debug/
 Release/
